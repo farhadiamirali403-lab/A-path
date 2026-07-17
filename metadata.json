@@ -1,0 +1,6 @@
+{
+  "name": "A-Path",
+  "description": "A smart daily planner, language, programming, and gym tracker designed for personal growth, preparation, and career development.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
