@@ -1501,6 +1501,10 @@ fun CareerScreen(viewModel: AppViewModel, trans: Trans) {
     var pGithub by remember { mutableStateOf("") }
     var pNotes by remember { mutableStateOf("") }
 
+    var showSkillForm by remember { mutableStateOf(false) }
+    var sName by remember { mutableStateOf("") }
+    var sCategory by remember { mutableStateOf("Programming") }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -1548,7 +1552,118 @@ fun CareerScreen(viewModel: AppViewModel, trans: Trans) {
 
         if (activeSubTab == "Skills") {
             item {
-                Text(trans.learningRoadmap, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(trans.learningRoadmap, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Button(
+                        onClick = { showSkillForm = !showSkillForm },
+                        modifier = Modifier.testTag("toggle_skill_form"),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (showSkillForm) Icons.Default.Close else Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (showSkillForm) trans.cancel else trans.addSkill,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
+            if (showSkillForm) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().testTag("add_skill_card"),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = trans.addSkill,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            OutlinedTextField(
+                                value = sName,
+                                onValueChange = { sName = it },
+                                label = { Text(if (trans == LocFa) "نام مهارت" else "Skill Name") },
+                                modifier = Modifier.fillMaxWidth().testTag("skill_name_input")
+                            )
+
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = if (trans == LocFa) "دسته‌بندی مهارت" else "Skill Category",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    val categories = listOf("Programming", "Networking", "Cybersecurity", "General")
+                                    categories.forEach { cat ->
+                                        val isSelected = sCategory == cat
+                                        val displayLabel = when (cat) {
+                                            "Programming" -> trans.progSkills
+                                            "Networking" -> trans.netSkills
+                                            "Cybersecurity" -> trans.cyberSkills
+                                            else -> if (trans == LocFa) "عمومی" else "General"
+                                        }
+                                        Card(
+                                            shape = RoundedCornerShape(16.dp),
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+                                            ),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f)),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clickable { sCategory = cat }
+                                        ) {
+                                            Box(
+                                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 4.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = displayLabel,
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Button(
+                                onClick = {
+                                    if (sName.isNotBlank()) {
+                                        viewModel.addCustomSkill(sName, sCategory)
+                                        sName = ""
+                                        showSkillForm = false
+                                    }
+                                },
+                                modifier = Modifier.align(Alignment.End).testTag("save_skill_btn")
+                            ) {
+                                Text(trans.save)
+                            }
+                        }
+                    }
+                }
             }
 
             items(skills) { skill ->
@@ -1561,35 +1676,56 @@ fun CareerScreen(viewModel: AppViewModel, trans: Trans) {
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(skill.skillName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(skill.skillName, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
 
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(
-                                        when (skill.status) {
-                                            "Mastered" -> Color(0xFFD1FAE5)
-                                            "Learning" -> Color(0xFFDBEAFE)
-                                            else -> Color(0xFFF1F5F9)
-                                        }
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = when(skill.status) {
-                                        "Mastered" -> trans.statusMastered
-                                        "Learning" -> trans.statusLearning
-                                        else -> trans.statusNotStarted
-                                    },
-                                    fontSize = 10.sp,
-                                    color = when (skill.status) {
-                                        "Mastered" -> Color(0xFF065F46)
-                                        "Learning" -> Color(0xFF1E40AF)
-                                        else -> Color(0xFF475569)
-                                    },
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(
+                                            when (skill.status) {
+                                                "Mastered" -> Color(0xFFD1FAE5)
+                                                "Learning" -> Color(0xFFDBEAFE)
+                                                else -> Color(0xFFF1F5F9)
+                                            }
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = when(skill.status) {
+                                            "Mastered" -> trans.statusMastered
+                                            "Learning" -> trans.statusLearning
+                                            else -> trans.statusNotStarted
+                                        },
+                                        fontSize = 10.sp,
+                                        color = when (skill.status) {
+                                            "Mastered" -> Color(0xFF065F46)
+                                            "Learning" -> Color(0xFF1E40AF)
+                                            else -> Color(0xFF475569)
+                                        },
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = { viewModel.deleteSkill(skill) },
+                                    modifier = Modifier.size(28.dp).testTag("delete_skill_${skill.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = "Delete Skill",
+                                        tint = Color.Red.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             }
                         }
 
